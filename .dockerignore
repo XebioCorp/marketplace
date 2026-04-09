@@ -1,0 +1,36 @@
+# Dependencies
+node_modules
+npm-debug.log*
+
+# Build output
+.next
+out
+dist
+
+# Environment files (NEVER commit)
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Firebase service account (CRITICAL — NEVER commit)
+*-firebase-adminsdk-*.json
+evident-wind-*.json
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Prisma
+prisma/migrations/**/migration_lock.toml
+
+# Temp files
+test.js
+deploy-rules.js
+*.log

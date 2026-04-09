@@ -1,0 +1,6 @@
+.git
+node_modules
+.next
+.env*.local
+env.yaml
+evident-wind-492312-k8-firebase-adminsdk-fbsvc-2fea4f5b4b.json

@@ -1,0 +1,111 @@
+# ===== MARKETPLACE 360° — Docker Swarm Stack =====
+# Deploy: docker stack deploy -c docker-compose.yml marketplace
+#
+# ANTES DE DESPLEGAR:
+# 1. Crear los secrets:
+#    echo "tu_connection_string" | docker secret create marketplace_database_url -
+#    echo "tu_firebase_key"      | docker secret create marketplace_firebase_key -
+#
+# 2. Correr la migración de Prisma contra tu Postgres:
+#    DATABASE_URL="postgresql://user:pass@tu-server:5432/marketplace360" npx prisma db push
+#
+# 3. Desplegar el stack:
+#    docker stack deploy -c docker-compose.yml marketplace
+
+version: "3.8"
+
+services:
+  app:
+    image: marketplace360:latest
+    # Build local: docker build -t marketplace360:latest .
+    # O desde registry: ghcr.io/tu-usuario/marketplace-360:latest
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+
+      # ===== POSTGRESQL =====
+      # Conecta a tu Postgres externo (tu otro servidor)
+      DATABASE_URL: "postgresql://marketplace_user:TU_PASSWORD@tu-servidor-postgres:5432/marketplace360?schema=public"
+
+      # ===== FIREBASE AUTH (solo para Google Sign-In popup) =====
+      NEXT_PUBLIC_FIREBASE_API_KEY: "AIzaSyBZ6LC4dyB4NOGjl-SHc8HSnWO6JVRsvGU"
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "evident-wind-492312-k8.firebaseapp.com"
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: "evident-wind-492312-k8"
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: "evident-wind-492312-k8.firebasestorage.app"
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "322544393775"
+      NEXT_PUBLIC_FIREBASE_APP_ID: "1:322544393775:web:654e672fd34c4bb25b70da"
+
+      # ===== FIREBASE ADMIN (para verificar tokens de Google login) =====
+      FIREBASE_PROJECT_ID: "evident-wind-492312-k8"
+      FIREBASE_CLIENT_EMAIL: "firebase-adminsdk-fbsvc@evident-wind-492312-k8.iam.gserviceaccount.com"
+      # FIREBASE_PRIVATE_KEY se pasa via secret o variable de entorno
+      # Usar el archivo .env o docker secret
+
+      # ===== STRIPE (opcional) =====
+      # STRIPE_SECRET_KEY: "sk_test_..."
+      # NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_..."
+
+      # ===== GEMINI AI (opcional) =====
+      # GEMINI_API_KEY: "..."
+
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.marketplace.rule=Host(`market360.efficore.es`)"
+        - "traefik.http.routers.marketplace.tls.certresolver=le"
+        - "traefik.http.services.marketplace.loadbalancer.server.port=8080"
+    networks:
+      - web
+      - internal
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  web:
+    external: true    # Tu red de Traefik/nginx-proxy
+  internal:
+    driver: overlay   # Red interna del stack
+
+# ===== EJEMPLO CON POSTGRES EN EL MISMO SWARM =====
+# Si quieres correr Postgres dentro del mismo stack, descomenta:
+#
+#   postgres:
+#     image: postgres:16-alpine
+#     environment:
+#       POSTGRES_DB: marketplace360
+#       POSTGRES_USER: marketplace_user
+#       POSTGRES_PASSWORD: TU_PASSWORD_SEGURO
+#     volumes:
+#       - pg_data:/var/lib/postgresql/data
+#     networks:
+#       - internal
+#     deploy:
+#       placement:
+#         constraints:
+#           - node.role == manager
+#
+# volumes:
+#   pg_data:
+#     driver: local

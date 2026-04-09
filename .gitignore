@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Build
+.next/
+out/
+dist/
+
+# Environment files (NEVER commit to public repo)
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Firebase service account keys (CRITICAL — NEVER COMMIT)
+*-firebase-adminsdk-*.json
+evident-wind-*.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Prisma
+prisma/dev.db
+
+# Temp scripts
+test.js
+deploy-rules.js

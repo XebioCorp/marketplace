@@ -1,0 +1,99 @@
+// Marketplace 360° — Prisma Schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== USER PROFILES =====
+model User {
+  id        String   @id // Firebase Auth UID
+  name      String
+  email     String   @unique
+  type      String   @default("buyer")
+  avatar    String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products  Product[]
+  orders    Order[]    @relation("BuyerOrders")
+  sales     Order[]    @relation("SellerOrders")
+  favorites Favorite[]
+
+  @@map("users")
+}
+
+// ===== PRODUCTS =====
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String   @default("")
+  price       Float
+  minOrder    Int      @default(1)
+  stock       Int      @default(0)
+  category    String   @default("")
+  images      String[] @default([])
+  tags        String[] @default([])
+  rating      Float    @default(0)
+  reviews     Int      @default(0)
+  sold        Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sellerId   String
+  seller     User       @relation(fields: [sellerId], references: [id])
+  orderItems OrderItem[]
+  favorites  Favorite[]
+
+  @@map("products")
+}
+
+// ===== ORDERS =====
+model Order {
+  id        String   @id @default(cuid())
+  status    String   @default("pending")
+  total     Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  buyerId  String
+  buyer    User   @relation("BuyerOrders", fields: [buyerId], references: [id])
+  sellerId String
+  seller   User   @relation("SellerOrders", fields: [sellerId], references: [id])
+  items    OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  quantity  Int
+  price     Float
+
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+// ===== FAVORITES =====
+model Favorite {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+  @@map("favorites")
+}
